@@ -326,6 +326,10 @@ def skanna_kalla(kalla: str, cache: dict, max_sidor: int, las: threading.Lock, l
             adresser += las_sitemap(s)
         except Exception as fel:  # noqa: BLE001
             logg(f"{info['namn']}: kunde inte läsa sitemap {s} ({fel})")
+    if robots.disallow_all:
+        logg(f"{info['namn']}: robots.txt nekar oss (sajten svarade 401/403), hoppar över")
+    if not adresser:
+        logg(f"{info['namn']}: sitemap gav inga adresser (kan vara en spärrsida)")
     adresser = [a for a in dict.fromkeys(adresser) if not skippa_adress(a) and robots.can_fetch(USER_AGENT, a)]
     idag = date.today()
 

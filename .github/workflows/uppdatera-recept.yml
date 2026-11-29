@@ -40,7 +40,9 @@ jobs:
         continue-on-error: true
         env:
           MAX_SIDOR: ${{ inputs.max || '1500' }}
-        run: python scripts/fetch_recipes.py --max "$MAX_SIDOR" --minuter 60
+        # Bara Köket: Arla stänger ute GitHubs servrar. Arla-recept som redan lästs ligger kvar,
+        # och Arla kan köras för hand från Fredriks dator: python scripts/fetch_recipes.py --kallor arla
+        run: python scripts/fetch_recipes.py --kallor koket --max "$MAX_SIDOR" --minuter 60
 
       - name: Spara ändringar
         run: |
