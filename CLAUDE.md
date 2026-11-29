@@ -7,6 +7,7 @@ Mobilanpassad webbapp på svenska som ger middagsförslag. Används av Fredrik o
 - Publiceras på GitHub Pages från ett publikt repo (`mata`).
 - Recepten ligger i `data/recipes.json` och läses med `fetch`.
 - All text i appen är på svenska.
+- Appikon och hemskärm: `manifest.json` (namn "Mata", temafärg #e2412b) och `icons/`. Motiv: tomatröd rundad kvadrat, vit tallrik med saffransgul (#f6b93b) mitt, vit gaffel och kniv, inga bokstäver. `icon.svg` är originalet (även favicon). `icon-180.png` (apple-touch-icon) och `icon-maskable-512.png` är helt fyllda utan rundning (iPhone/Android rundar och beskär själva). `icon-192.png`/`icon-512.png` har genomskinliga rundade hörn.
 
 ## Flöde (en fråga per skärm, stora knappar)
 1. **Vad vill du äta?** Kött / Fisk / Vegetariskt / Spelar ingen roll
