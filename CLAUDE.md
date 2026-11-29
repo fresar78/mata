@@ -50,6 +50,12 @@ En lista med objekt:
 - Spara bara metadata och länk, inte hela tillagningstexten. Användaren läser tillagningen på originalsidan.
 - Uppdateras automatiskt, t.ex. en gång i veckan via GitHub Actions.
 
+### Så fungerar skriptet (byggt i steg 2)
+- `python scripts/fetch_recipes.py --max 300` läser högst 300 sidor per sajt, med en sekunds paus mellan anropen, och följer sajternas robots.txt. Tester: `python -m unittest discover -s scripts`.
+- **ICA är inte med:** ica.se svarar 403 (stänger ute automatiska besökare). Försök inte ta sig förbi det.
+- `scripts/scan_cache.json` minns lästa sidor, så att varje körning fortsätter där förra slutade. Den ska ligga i Git.
+- Kategorin bestäms av ingredienserna (inte titeln). Regler och gränser (betyg ≥ 4,0, minst 10 röster) står överst i skriptet.
+
 ## Arbetsordning
 1. Grundappen med 15 påhittade testrecept (5 per kategori).
 2. Receptinsamlingsskriptet.
