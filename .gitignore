@@ -1,0 +1,14 @@
+# Hemligheter och lokala inställningar
+.env
+*.env
+.claude/settings.local.json
+
+# Python (inför receptskriptet)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Övrigt
+.DS_Store
+Thumbs.db

@@ -1,0 +1,208 @@
+:root {
+  --bg: #f6f5f1;
+  --kort: #ffffff;
+  --text: #1f2421;
+  --dampad: #5c635e;
+  --kant: #dcdcd4;
+  --accent: #2f7d4f;
+  --accent-text: #ffffff;
+  --accent-ljus: #e3f1e8;
+  --stjarna: #c98a00;
+  --skugga: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161917;
+    --kort: #222724;
+    --text: #eef1ee;
+    --dampad: #a6ada8;
+    --kant: #3a413c;
+    --accent: #5fbf84;
+    --accent-text: #0f1a13;
+    --accent-ljus: #23382b;
+    --stjarna: #f2b933;
+    --skugga: none;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.topp {
+  padding: 12px 16px 0;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.topp h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--accent);
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px 16px 40px;
+}
+
+h2 {
+  font-size: 1.6rem;
+  line-height: 1.2;
+  margin: 8px 0 20px;
+}
+
+h3 { font-size: 1.15rem; margin: 24px 0 8px; }
+
+.steg {
+  color: var(--dampad);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.val {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+button, .knapp {
+  font: inherit;
+  cursor: pointer;
+  min-height: 56px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--kant);
+  background: var(--kort);
+  color: var(--text);
+  text-align: left;
+  box-shadow: var(--skugga);
+  width: 100%;
+  display: block;
+  text-decoration: none;
+}
+
+button:active, .knapp:active { transform: scale(0.99); }
+
+button:focus-visible, .knapp:focus-visible, input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.valknapp {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.primar {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  text-align: center;
+  font-weight: 600;
+}
+
+.sekundar {
+  text-align: center;
+  font-weight: 600;
+  margin-top: 20px;
+}
+
+.lank-knapp {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 10px 0;
+  min-height: 44px;
+  width: auto;
+}
+
+.forslag {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.forslag-kort .titel {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.fakta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--dampad);
+  font-size: 0.95rem;
+}
+
+.betyg { color: var(--stjarna); font-weight: 600; }
+
+.tom {
+  text-align: center;
+  padding: 24px 0;
+}
+
+.tom p { font-size: 1.2rem; }
+
+.ingredienser {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--kant);
+  border-radius: 14px;
+  background: var(--kort);
+  overflow: hidden;
+}
+
+.ingredienser li + li { border-top: 1px solid var(--kant); }
+
+.ingredienser label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.ingredienser input {
+  width: 26px;
+  height: 26px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.ingredienser input:checked + span {
+  color: var(--dampad);
+  text-decoration: line-through;
+}
+
+.inkop {
+  background: var(--accent-ljus);
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+
+.inkop ul { margin: 0; padding-left: 22px; }
+
+.inkop p { margin: 0; }
+
+.hjalp { color: var(--dampad); font-size: 0.95rem; margin: 0 0 8px; }
+
+.receptlank { margin-top: 24px; }
