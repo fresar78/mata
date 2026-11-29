@@ -1,0 +1,63 @@
+# Hämtar fler recept en gång i veckan och sparar dem i repot.
+# GitHub Pages uppdateras sedan av sig själv.
+name: Uppdatera recept
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # måndagar 03:00 UTC (04:00 eller 05:00 svensk tid)
+  workflow_dispatch: # gör att körningen också kan startas för hand på GitHub
+    inputs:
+      max:
+        description: "Högst så många sidor per sajt"
+        default: "1500"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: uppdatera-recept
+  cancel-in-progress: false
+
+jobs:
+  uppdatera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kör testerna
+        run: python -m unittest discover -s scripts
+
+      # Slutar läsa efter 60 minuter, så att resultatet hinner sparas före jobbets gräns på 90.
+      # Om skriptet varnar (t.ex. att en sajt stängt ute det) sparas det som hunnits ändå,
+      # och sista steget gör körningen röd så att GitHub skickar ett mejl.
+      - name: Hämta recept
+        id: hamta
+        continue-on-error: true
+        env:
+          MAX_SIDOR: ${{ inputs.max || '1500' }}
+        run: python scripts/fetch_recipes.py --max "$MAX_SIDOR" --minuter 60
+
+      - name: Spara ändringar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/recipes.json scripts/scan_cache.json
+          if git diff --staged --quiet; then
+            echo "Inga ändringar."
+            exit 0
+          fi
+          antal=$(python -c "import json; print(len(json.load(open('data/recipes.json', encoding='utf-8'))))")
+          git commit -m "Veckans recept: $antal recept"
+          git pull --rebase
+          git push
+
+      - name: Varna om hämtningen inte gick bra
+        if: steps.hamta.outcome == 'failure'
+        run: |
+          echo "::error::Receptskriptet varnade. Läs loggen under 'Hämta recept'."
+          exit 1

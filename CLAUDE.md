@@ -55,6 +55,7 @@ En lista med objekt:
 - **ICA är inte med:** ica.se svarar 403 (stänger ute automatiska besökare). Försök inte ta sig förbi det.
 - `scripts/scan_cache.json` minns lästa sidor, så att varje körning fortsätter där förra slutade. Den ska ligga i Git.
 - Kategorin bestäms av ingredienserna (inte titeln). Regler och gränser (betyg ≥ 4,0, minst 10 röster) står överst i skriptet.
+- Veckokörning (steg 4): `.github/workflows/uppdatera-recept.yml`, måndagar 03:00 UTC, högst 1500 sidor per sajt och 60 minuter. Kan startas för hand under Actions på GitHub. Blir röd (mejl) om en sajt verkar stänga ute skriptet eller om listan krymper mer än 20 %.
 
 ## Arbetsordning
 1. Grundappen med 15 påhittade testrecept (5 per kategori).

@@ -130,6 +130,13 @@ class Urval(unittest.TestCase):
                 r'{\"url\":\"/smaskiga-baconpannkakor\",\"cookingTime\":\"30 min\",\"ratingCount\":568,\"ratingValue\":3,')
         self.assertEqual(f.hitta_tips(sida, "https://www.koket.se"), ["https://www.koket.se/provencalsk-kycklinggryta"])
 
+    def test_blockerad(self):
+        self.assertTrue(f.blockerad({"ok": 0, "fel": 0, "mojliga": 0}))  # t.ex. robots.txt svarar 403
+        self.assertTrue(f.blockerad({"ok": 0, "fel": 1, "mojliga": 500}))  # 429 direkt
+        self.assertTrue(f.blockerad({"ok": 10, "fel": 40, "mojliga": 500}))
+        self.assertFalse(f.blockerad({"ok": 0, "fel": 0, "mojliga": 500}))  # allt redan läst
+        self.assertFalse(f.blockerad({"ok": 1495, "fel": 5, "mojliga": 500}))
+
     def test_bygg_lista(self):
         def post(id_, rating, antal, kat="veg"):
             ingr = ["2 dl linser"] if kat == "veg" else ["1 tsk fisksås"]

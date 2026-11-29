@@ -305,8 +305,12 @@ def ska_lasas(post: dict | None, idag: date) -> bool:
     return idag - last >= timedelta(days=dagar)
 
 
-def skanna_kalla(kalla: str, cache: dict, max_sidor: int, las: threading.Lock, logg) -> None:
+def skanna_kalla(kalla: str, cache: dict, max_sidor: int, las: threading.Lock, logg,
+                 resultat: dict, slut: float | None = None) -> None:
+    """Läser sidor från en sajt. Skriver statistik i resultat[kalla]:
+    ok = lästa sidor, fel = misslyckade anrop, mojliga = sidor att välja bland."""
     info = KALLOR[kalla]
+    stat = resultat[kalla] = {"ok": 0, "fel": 0, "mojliga": 0}
     robots = urllib.robotparser.RobotFileParser(info["robots"])
     try:
         robots.read()
@@ -334,31 +338,45 @@ def skanna_kalla(kalla: str, cache: dict, max_sidor: int, las: threading.Lock, l
     random.shuffle(nya)  # ett blandat urval ger alla kategorier från start
     ko = nya + gamla
     giltiga = set(adresser)
+    stat["mojliga"] = len(adresser)
     logg(f"{info['namn']}: {len(adresser)} möjliga sidor, {len(nya)} olästa, läser högst {max_sidor} nu")
 
     traffar = 0
     i = 0
     while ko and i < max_sidor:
+        if slut is not None and time.monotonic() > slut:
+            logg(f"{info['namn']}: tidsgränsen nådd, sparar det som hunnits")
+            break
         url = ko.pop(0)
         i += 1
         sida = ""
+        borta = False
         time.sleep(paus)
         try:
             sida, slutadress = hamta(url)
             recept = tolka_recept(sida, slutadress, kalla)
         except urllib.error.HTTPError as fel:
             if fel.code in (404, 410):
-                recept = None
+                recept, borta = None, True
             elif fel.code == 429 or fel.code >= 500:
+                stat["fel"] += 1
                 logg(f"{info['namn']}: sajten svarar {fel.code}, slutar för den här gången")
                 break
             else:
+                stat["fel"] += 1
                 logg(f"{info['namn']}: {fel.code} för {url}")
                 continue
         except Exception as fel:  # noqa: BLE001
+            stat["fel"] += 1
             logg(f"{info['namn']}: fel för {url} ({fel})")
             continue
+        stat["ok"] += 1
         with las:
+            gammalt = (cache.get(url) or {}).get("recipe")
+            if recept is None and gammalt and not borta:
+                # Ett recept som fanns förut tas bara bort om sidan verkligen är borta (404/410).
+                # En tillfälligt konstig sida (t.ex. robotkontroll) ska inte sudda ut det.
+                recept = gammalt
             cache[url] = {"checked": idag.isoformat(), "recipe": recept}
             # Tips om populära recept läses före resten av kön.
             if kalla == "koket":
@@ -402,7 +420,10 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Hämtar middagsrecept till Mata.")
     p.add_argument("--max", type=int, default=300, help="högst så många sidor per sajt (standard 300)")
     p.add_argument("--kallor", default="koket,arla", help="vilka sajter, t.ex. 'arla'")
+    p.add_argument("--minuter", type=float, default=None, help="sluta läsa nya sidor efter så många minuter")
     args = p.parse_args()
+    slut = time.monotonic() + args.minuter * 60 if args.minuter else None
+    resultat: dict = {}
 
     cache = json.loads(CACHE_FIL.read_text(encoding="utf-8")) if CACHE_FIL.exists() else {}
     las = threading.Lock()
@@ -423,7 +444,7 @@ def main() -> int:
 
     if args.max > 0:
         tradar = [
-            threading.Thread(target=skanna_kalla, args=(k, cache, args.max, las, logg))
+            threading.Thread(target=skanna_kalla, args=(k, cache, args.max, las, logg, resultat, slut))
             for k in args.kallor.split(",") if k in KALLOR
         ]
         for t in tradar:
@@ -440,10 +461,32 @@ def main() -> int:
     if not recept:
         print("Inga recept klarade kraven. data/recipes.json lämnas orörd.")
         return 1
+    try:
+        tidigare = len(json.loads(UT_FIL.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        tidigare = 0
+    if tidigare and len(recept) < tidigare * 0.8:
+        print(f"Listan skulle krympa från {tidigare} till {len(recept)} recept (mer än 20 %). "
+              "Något verkar fel, så data/recipes.json lämnas orörd.")
+        return 3
     UT_FIL.write_text(json.dumps(recept, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     per_kat = {k: sum(r["category"] == k for r in recept) for k in ("kott", "fisk", "veg")}
     print(f"Skrev {len(recept)} recept till data/recipes.json {per_kat}")
+
+    problem = [k for k, s in resultat.items() if blockerad(s)]
+    if problem:
+        print("VARNING: insamlingen verkar stoppad hos: " + ", ".join(KALLOR[k]["namn"] for k in problem)
+              + ". Sajten kan ha stängt ute skriptet. Det som hunnits är sparat.")
+        return 2
     return 0
+
+
+def blockerad(stat: dict) -> bool:
+    """Sant om en sajt inte gick att läsa: inga sidor att välja bland,
+    eller fler misslyckade anrop än lyckade."""
+    if stat["mojliga"] == 0:
+        return True
+    return stat["fel"] > 0 and stat["fel"] >= stat["ok"]
 
 
 if __name__ == "__main__":
