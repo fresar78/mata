@@ -170,6 +170,58 @@ def stada_ingredienser(rader: list, kalla: str) -> list[str]:
     return list(dict.fromkeys(ut))  # utan dubbletter, t.ex. "salt" två gånger
 
 
+BRAK = {"½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3}
+_NUM = r"(?:\d+\s+\d+/\d+|\d+/\d+|\d+(?:[.,]\d+)?[½¼¾⅓⅔]?|[½¼¾⅓⅔])"
+ENHETER = (
+    "kg", "hg", "g", "mg", "liter", "l", "dl", "cl", "ml", "msk", "tsk", "krm", "st", "portioner",
+    "port", "förpackningar", "förpackning", "förp", "paket", "pkt", "burkar", "burk", "klyftor",
+    "klyfta", "krukor", "kruka", "knippen", "knippe", "knippa", "skivor", "skiva", "cm", "bitar",
+    "bit", "påsar", "påse", "flaskor", "flaska", "askar", "ask", "tärningar", "tärning", "nypa",
+    "kvistar", "kvist", "blad", "stjälkar", "stjälk", "huvuden", "huvud",
+)
+_INGREDIENS = re.compile(
+    rf"^(?P<prefix>(?:ca\.?|cirka|ungefär|ev\.?)\s+)?"
+    rf"(?P<a>{_NUM})(?:\s*[-–]\s*(?P<b>{_NUM}))?(?=\s|[^\W\d_]|$)\s*"
+    rf"(?:(?P<unit>{'|'.join(ENHETER)})\b\.?)?\s*(?P<name>.*)$",
+    re.I,
+)
+
+
+def las_tal(text: str) -> float:
+    """'1,5' -> 1.5, '2½' -> 2.5, '1 1/2' -> 1.5, '½' -> 0.5."""
+    text = text.strip()
+    if "/" in text:
+        delar = text.split()
+        hel = float(delar[0]) if len(delar) == 2 else 0.0
+        t, n = delar[-1].split("/")
+        return hel + int(t) / int(n)
+    if text[-1] in BRAK:
+        return (float(text[:-1].replace(",", ".")) if len(text) > 1 else 0.0) + BRAK[text[-1]]
+    return float(text.replace(",", "."))
+
+
+def las_ingrediens(text: str) -> dict:
+    """'2½ dl vispgrädde' -> mängd 2.5, enhet 'dl', namn 'vispgrädde'.
+    Ingredienser utan mängd (t.ex. 'salt') får amount None."""
+    ut = {"text": text, "prefix": "", "amount": None, "amountTo": None, "unit": "", "name": text}
+    m = _INGREDIENS.match(text)
+    if not m:
+        return ut
+    try:
+        a = las_tal(m["a"])
+        b = las_tal(m["b"]) if m["b"] else None
+    except (ValueError, ZeroDivisionError):
+        return ut
+    ut.update(
+        prefix=(m["prefix"] or "").strip(),
+        amount=round(a, 3),
+        amountTo=round(b, 3) if b is not None else None,
+        unit=(m["unit"] or "").lower(),
+        name=m["name"].strip(),
+    )
+    return ut
+
+
 MIDDAGSORD = ("huvudrätt", "middag", "varmrätt", "matlåda", "kvällsmat")
 INTE_MIDDAG = ("efterrätt", "dessert", "fika", "bakning", "godis", "dryck")
 
@@ -406,6 +458,9 @@ def bygg_lista(cache: dict) -> list[dict]:
         # Räkna om kategorin, så att förbättrade regler gäller även redan lästa recept.
         ingredienser = list(dict.fromkeys(r.get("ingredients", [])))  # utan dubbletter
         r = dict(r, ingredients=ingredienser, category=bestam_kategori(ingredienser))
+        # Minnesfilen har ingredienserna som text. I appens lista delas de upp i
+        # mängd, enhet och namn, så att appen kan räkna om efter antal portioner.
+        r["ingredients"] = [las_ingrediens(t) for t in ingredienser]
         if not r["category"]:
             continue
         if r["rating"] < MIN_BETYG or r["ratingCount"] < MIN_ROSTER:

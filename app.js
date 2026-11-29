@@ -42,7 +42,8 @@ function el(tagg, attribut = {}, ...barn) {
 }
 
 function visa(...innehall) {
-  app.replaceChildren(...innehall);
+  // Tomma platser (null) hoppas över. Annars skriver webbläsaren ut ordet "null".
+  app.replaceChildren(...innehall.filter((d) => d != null));
   window.scrollTo(0, 0);
   const rubrik = app.querySelector("h2");
   if (rubrik) {
@@ -71,6 +72,66 @@ function fakta(r) {
     el("span", {}, `🍽️ ${r.servings} port.`),
     el("span", {}, r.source),
   );
+}
+
+// ---------- Räkna om mängder ----------
+
+// Hur fint en mängd avrundas, beroende på enhet och storlek.
+function avrundningssteg(varde, enhet) {
+  switch (enhet) {
+    case "g":
+    case "ml":
+      return varde < 10 ? 1 : varde < 100 ? 5 : varde < 1000 ? 10 : 50;
+    case "kg":
+    case "hg":
+    case "l":
+    case "liter":
+    case "cl":
+      return varde < 2 ? 0.1 : 0.5;
+    case "dl":
+    case "msk":
+    case "tsk":
+    case "krm":
+      return varde < 1 ? 0.25 : varde < 10 ? 0.5 : 1;
+    case "cm":
+      return 1;
+    default: // styck, t.ex. "2 gula lökar" eller "1 burk"
+      return varde < 5 ? 0.5 : 1;
+  }
+}
+
+function avrunda(varde, enhet) {
+  const steg = avrundningssteg(varde, enhet);
+  return Math.max(steg, Math.round(varde / steg) * steg);
+}
+
+function formateraTal(t) {
+  return String(Number(t.toFixed(2))).replace(".", ",");
+}
+
+// Enheter som byter form: "1 klyfta" men "2 klyftor".
+const ENHET_PLURAL = {
+  klyfta: "klyftor", burk: "burkar", tärning: "tärningar", kruka: "krukor", skiva: "skivor",
+  bit: "bitar", påse: "påsar", flaska: "flaskor", ask: "askar", kvist: "kvistar",
+  stjälk: "stjälkar", knippe: "knippen", förpackning: "förpackningar", huvud: "huvuden",
+};
+const ENHET_SINGULAR = Object.fromEntries(Object.entries(ENHET_PLURAL).map(([s, p]) => [p, s]));
+
+function enhetForm(enhet, mangd) {
+  if (mangd > 1) return ENHET_PLURAL[enhet] || enhet;
+  return ENHET_SINGULAR[enhet] || enhet;
+}
+
+// Ingrediensen som text, omräknad med faktorn (t.ex. 0,5 för 4 -> 2 portioner).
+function ingrediensText(ing, faktor) {
+  if (typeof ing === "string") return ing;
+  if (ing.amount == null || faktor === 1) return ing.text;
+  const fran = avrunda(ing.amount * faktor, ing.unit);
+  const till = ing.amountTo != null ? avrunda(ing.amountTo * faktor, ing.unit) : null;
+  let mangd = formateraTal(fran);
+  if (till != null && till !== fran) mangd += "–" + formateraTal(till);
+  const enhet = enhetForm(ing.unit, till ?? fran);
+  return [ing.prefix, mangd, enhet, ing.name].filter(Boolean).join(" ");
 }
 
 // Bara vanliga webbadresser får bli länkar (skydd mot t.ex. "javascript:").
@@ -147,7 +208,7 @@ function visaForslag() {
 
   visa(
     el("h2", {}, "Förslag"),
-    el("p", { class: "hjalp" }, `Du valde ${val.portioner} portioner. Räkna om mängderna i receptet om det är skrivet för ett annat antal.`),
+    el("p", { class: "hjalp" }, `Ingredienserna räknas om till ${val.portioner} portioner.`),
     el("div", { class: "forslag" },
       senasteForslag.map((r) =>
         el("button", { class: "forslag-kort", type: "button", onclick: () => visaRatt(r) },
@@ -161,49 +222,33 @@ function visaForslag() {
 }
 
 function visaRatt(r) {
-  const hemma = new Set();
-  const inkopsruta = el("div", { class: "inkop", "aria-live": "polite" });
-
-  function uppdateraInkop() {
-    const saknas = r.ingredients.filter((_, i) => !hemma.has(i));
-    if (saknas.length === 0) {
-      inkopsruta.replaceChildren(el("p", {}, "✅ Du har allt hemma!"));
-    } else {
-      inkopsruta.replaceChildren(el("ul", {}, saknas.map((ing) => el("li", {}, ing))));
-    }
-  }
+  const portioner = val.portioner || r.servings;
+  const faktor = r.servings ? portioner / r.servings : 1;
 
   const lista = el("ul", { class: "ingredienser" },
-    r.ingredients.map((ing, i) =>
+    r.ingredients.map((ing) =>
       el("li", {},
         el("label", {},
-          el("input", {
-            type: "checkbox",
-            onchange: (e) => {
-              if (e.target.checked) hemma.add(i);
-              else hemma.delete(i);
-              uppdateraInkop();
-            },
-          }),
-          el("span", {}, ing),
+          el("input", { type: "checkbox" }),
+          el("span", {}, ingrediensText(ing, faktor)),
         )
       )
     )
   );
 
-  uppdateraInkop();
-
   const url = sakerUrl(r.url);
+  const portionsText = faktor === 1
+    ? `Mängder för ${portioner} portioner.`
+    : `Mängder omräknade till ${portioner} portioner (receptet är skrivet för ${r.servings}).`;
 
   visa(
     el("button", { class: "lank-knapp", type: "button", onclick: visaForslag }, "← Tillbaka till förslagen"),
     el("h2", {}, r.title),
     fakta(r),
     el("h3", {}, "Ingredienser"),
-    el("p", { class: "hjalp" }, "Bocka i det du har hemma"),
+    el("p", { class: "hjalp" }, portionsText),
+    el("p", { class: "hjalp" }, "Bocka av det du har hemma eller det du har lagt i korgen"),
     lista,
-    el("h3", {}, "Inköpslista"),
-    inkopsruta,
     url ? el("a", {
       class: "knapp primar receptlank",
       href: url,

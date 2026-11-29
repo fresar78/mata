@@ -15,9 +15,9 @@ Mobilanpassad webbapp på svenska som ger middagsförslag. Används av Fredrik o
 4. **Förslag:** upp till 5 rätter som matchar, sorterade efter betyg (högst först). Varje kort visar titel, tid, betyg och källa. Knapp "Börja om".
 5. **Rättkort** (när man trycker på ett förslag):
    - Titel, tid, betyg, portioner, källa.
-   - Ingredienslista med kryssrutor: "Bocka i det du har hemma". Inget är ibockat från början.
-   - **Inköpslista** = de ingredienser som inte är ibockade, uppdateras direkt.
-   - Länk "Öppna receptet hos ICA/Köket/Arla ↗" till originalreceptets sida (öppnas i ny flik).
+   - Ingredienslista med kryssrutor: "Bocka av det du har hemma eller det du har lagt i korgen". Inget är ibockat från början. Ingen separat inköpslista.
+   - Mängderna räknas om efter valt antal portioner (t.ex. 4 → 2 halverar) och avrundas till rimliga tal (1,5 dl, 15 g). Ingredienser utan mängd (t.ex. "salt") visas som de är.
+   - Länk "Öppna receptet hos Köket/Arla ↗" till originalreceptets sida (öppnas i ny flik).
    - Knapp "← Tillbaka till förslagen".
 
 Fråga INTE vad som finns hemma innan förslagen visas. Det sköts på rättkortet.
@@ -28,24 +28,30 @@ Om inga recept matchar: visa "Inga träffar, prova mer tid" och "Börja om".
 En lista med objekt:
 ```json
 {
-  "id": "ica-12345",
-  "title": "Krämig kycklinggryta",
-  "source": "ICA",
-  "url": "https://www.ica.se/recept/...",
+  "id": "arla-kycklinggryta-med-curry",
+  "title": "Kycklinggryta med curry",
+  "source": "Arla",
+  "url": "https://www.arla.se/recept/kycklinggryta-med-curry/",
   "image": "https://...",
   "category": "kott",
   "minutes": 30,
   "servings": 4,
-  "rating": 4.7,
-  "ratingCount": 812,
-  "ingredients": ["kyckling", "grädde", "paprika", "ris"]
+  "rating": 4.1,
+  "ratingCount": 40,
+  "ingredients": [
+    {"text": "500 g kycklinglårfilé", "prefix": "", "amount": 500, "amountTo": null, "unit": "g", "name": "kycklinglårfilé"},
+    {"text": "2-3 msk curry", "prefix": "", "amount": 2, "amountTo": 3, "unit": "msk", "name": "curry"},
+    {"text": "salt", "prefix": "", "amount": null, "amountTo": null, "unit": "", "name": "salt"}
+  ]
 }
 ```
 - `category`: `kott`, `fisk` eller `veg`.
-- `source`: `ICA`, `Köket` eller `Arla`.
+- `source`: `Köket` eller `Arla` (ICA spärrar robotar, se nedan).
+- `ingredients`: `text` är originalet. `amount`/`amountTo` (vid intervall som "2-3"), `unit` och `name` används för att räkna om portioner. `amount` är `null` när mängd saknas. `prefix` är t.ex. "ca".
+- `scripts/scan_cache.json` sparar ingredienserna som text. Uppdelningen görs när listan byggs (`python scripts/fetch_recipes.py --max 0` bygger om utan att läsa sajterna).
 
 ## Receptinsamling (senare steg)
-- Ett skript (t.ex. `scripts/fetch_recipes.py`) hämtar recept i förväg från ICA, Köket.se och Arla och skriver `data/recipes.json`.
+- Ett skript (t.ex. `scripts/fetch_recipes.py`) hämtar recept i förväg från Köket.se och Arla (ICA spärrar robotar) och skriver `data/recipes.json`.
 - Ta bara med högt betygsatta recept (t.ex. betyg ≥ 4,0 och tillräckligt många röster).
 - Spara bara metadata och länk, inte hela tillagningstexten. Användaren läser tillagningen på originalsidan.
 - Uppdateras automatiskt, t.ex. en gång i veckan via GitHub Actions.

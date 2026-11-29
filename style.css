@@ -193,16 +193,6 @@ button:focus-visible, .knapp:focus-visible, input:focus-visible {
   text-decoration: line-through;
 }
 
-.inkop {
-  background: var(--accent-ljus);
-  border-radius: 14px;
-  padding: 12px 16px;
-}
-
-.inkop ul { margin: 0; padding-left: 22px; }
-
-.inkop p { margin: 0; }
-
 .hjalp { color: var(--dampad); font-size: 0.95rem; margin: 0 0 8px; }
 
 .receptlank { margin-top: 24px; }

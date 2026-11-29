@@ -66,6 +66,37 @@ class Tolkning(unittest.TestCase):
         self.assertEqual((r["rating"], r["ratingCount"]), (0.0, 0))
 
 
+class Mangd(unittest.TestCase):
+    def d(self, text):
+        i = f.las_ingrediens(text)
+        return (i["prefix"], i["amount"], i["amountTo"], i["unit"], i["name"])
+
+    def test_vanliga(self):
+        self.assertEqual(self.d("500 g kycklingfilé"), ("", 500, None, "g", "kycklingfilé"))
+        self.assertEqual(self.d("2½ dl vispgrädde"), ("", 2.5, None, "dl", "vispgrädde"))
+        self.assertEqual(self.d("½ tsk salt"), ("", 0.5, None, "tsk", "salt"))
+        self.assertEqual(self.d("1,25 dl porter"), ("", 1.25, None, "dl", "porter"))
+        self.assertEqual(self.d("1 1/2 dl mjölk"), ("", 1.5, None, "dl", "mjölk"))
+        self.assertEqual(self.d("2-3 msk dijonsenap"), ("", 2, 3, "msk", "dijonsenap"))
+        self.assertEqual(self.d("1-1,2 kg piggvar"), ("", 1, 1.2, "kg", "piggvar"))
+        self.assertEqual(self.d("ca 200 g halloumi"), ("ca", 200, None, "g", "halloumi"))
+        self.assertEqual(self.d("500g nötfärs"), ("", 500, None, "g", "nötfärs"))
+        self.assertEqual(self.d("4 port ris"), ("", 4, None, "port", "ris"))
+        self.assertEqual(self.d("2 vitlöksklyftor"), ("", 2, None, "", "vitlöksklyftor"))
+        self.assertEqual(self.d("1 l vatten"), ("", 1, None, "l", "vatten"))
+
+    def test_enhet_inte_borjan_av_ord(self):
+        self.assertEqual(self.d("2 gula lökar"), ("", 2, None, "", "gula lökar"))
+        self.assertEqual(self.d("1 lime"), ("", 1, None, "", "lime"))
+        self.assertEqual(self.d("2 stora tomater"), ("", 2, None, "", "stora tomater"))
+        self.assertEqual(self.d("2 stjälkar blekselleri"), ("", 2, None, "stjälkar", "blekselleri"))
+
+    def test_utan_mangd(self):
+        for t in ("salt", "svartpeppar, nymalen", "smör, att steka i", "2+ 2 msk smör"):
+            self.assertIsNone(f.las_ingrediens(t)["amount"], t)
+            self.assertEqual(f.las_ingrediens(t)["name"], t)
+
+
 class Kategori(unittest.TestCase):
     def k(self, titel, *ingredienser):
         return f.bestam_kategori(list(ingredienser))
@@ -145,7 +176,10 @@ class Urval(unittest.TestCase):
             "a": post("a", 4.5, 50), "b": post("b", 4.8, 20), "c": post("c", 3.9, 999),
             "d": post("d", 4.9, 3), "e": post("e", 4.7, 99, None), "f": {"checked": "2026-11-29", "recipe": None},
         }
-        self.assertEqual([r["id"] for r in f.bygg_lista(cache)], ["b", "a"])
+        lista = f.bygg_lista(cache)
+        self.assertEqual([r["id"] for r in lista], ["b", "a"])
+        self.assertEqual(lista[0]["ingredients"][0]["amount"], 2)
+        self.assertEqual(lista[0]["ingredients"][0]["unit"], "dl")
 
 
 if __name__ == "__main__":
